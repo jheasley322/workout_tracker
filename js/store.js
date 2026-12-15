@@ -1,7 +1,7 @@
 // Phone storage first (instant, offline), then a private GitHub repo as the safety copy.
 import { STARTER_ROUTINES } from './data.js';
 
-const KEY = 'wt.data', ACTIVE = 'wt.active', GH = 'wt.gh', SYNC = 'wt.sync';
+const KEY = 'wt.data', ACTIVE = 'wt.active', GH = 'wt.gh', SYNC = 'wt.sync', RUN = 'wt.run';
 export const COLLECTIONS = ['routines', 'exercises', 'workouts', 'cardio', 'weights', 'goals', 'purchases'];
 const SINGLES = ['profile', 'buddy'];
 export const FILE = 'data.json';
@@ -17,6 +17,7 @@ export function normalize(raw) {
   if (raw.v > 1) throw new Error('This backup is from a newer version of the app. Close and reopen the app to update it.');
   const base = blank(), s = { ...base, ...raw };
   for (const k of SINGLES) s[k] = { ...base[k], ...raw[k] };
+  if (!s.buddy.equipped || typeof s.buddy.equipped !== 'object') s.buddy.equipped = {};
   for (const c of COLLECTIONS) {
     if (raw[c] !== undefined && (raw[c] === null || typeof raw[c] !== 'object' || Array.isArray(raw[c]))) throw new Error('This backup looks damaged');
     for (const r of Object.values(raw[c] || {})) {
@@ -51,7 +52,7 @@ const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 export const store = {
-  state: blank(), active: null, rev: 0, storageError: '', listeners: new Set(),
+  state: blank(), active: null, run: null, rev: 0, storageError: '', listeners: new Set(),
   sync: { status: 'off', at: 0, error: '', dirty: false },
 
   load() {
@@ -60,7 +61,7 @@ export const store = {
       try { this.state = normalize(JSON.parse(raw)); }
       catch (e) { try { if (!Object.keys(localStorage).some(k => localStorage.getItem(k) === raw && k !== KEY)) localStorage.setItem('wt.damaged.' + Date.now(), raw); } catch { /* storage full: the original is still there until the next save */ } this.storageError = 'Saved data could not be read. A copy was kept. Restore from your backup in Settings.'; }
     }
-    this.active = read(ACTIVE);
+    this.active = read(ACTIVE); this.run = read(RUN);
     Object.assign(this.sync, read(SYNC) || {});
     this.sync.status = this.gh ? (this.sync.dirty ? 'waiting' : 'ok') : 'off';
     navigator.storage?.persist?.().catch(() => {});
@@ -81,6 +82,7 @@ export const store = {
   putAll(coll, recs) { for (const r of recs) this.state[coll][r.id] = { ...r, updatedAt: 1 }; },
   remove(coll, id) { this.state[coll][id] = { id, deleted: true, updatedAt: stamp(this.state[coll][id]) }; this.changed(); },
   patch(single, fields) { this.state[single] = { ...this.state[single], ...fields, updatedAt: stamp(this.state[single]) }; this.changed(); },
+  setRun(r) { this.run = r; try { r ? localStorage.setItem(RUN, JSON.stringify(r)) : localStorage.removeItem(RUN); } catch { /* the clock keeps running on screen */ } },
   // On a fresh phone, the name and buddy just typed into the welcome screen must lose to the saved ones
   yieldTo(saved) { for (const k of SINGLES) if (saved[k].updatedAt) this.state[k] = { ...this.state[k], updatedAt: 0 }; },
   setActive(a) {

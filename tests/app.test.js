@@ -75,9 +75,27 @@ test('streaks survive an unfinished week and break on a missed one', () => {
   const days = [2, 4, 6, 9, 11, 13], s = world({ workouts: days.map(d => wo('w' + d, at(d), [press(90, 12)])) });
   assert.equal(compute(s, at(17)).streak, 2); assert.equal(compute(s, at(24)).streak, 0); assert.equal(compute(s, at(24)).totals.bestStreak, 2);
 });
-test('overtraining does not pay: a 6 hour, 100 set day earns no more than the cap', () => {
-  const c = compute(world({ workouts: [1, 2, 3, 4].map(i => wo('w' + i, at(3, 8 + i), [press(90, 12, 25)])), cardio: [{ id: 'c', type: 'bike', at: at(3), min: 300, dist: 50 }] }), at(3, 23));
-  assert.ok(c.days['2026-11-03'].xp <= 140 + 150 + 75 + 120);
+test('longer always pays more, and cardio pays more per minute the longer it goes', () => {
+  const day = (min, car) => compute(world({ workouts: min ? [wo('w', at(3), [press(90, 12)], min)] : [], cardio: car ? [{ id: 'c', type: 'bike', at: at(3, 20), min: car }] : [] }), at(3, 23)).days['2026-11-03'].xp;
+  for (let m = 5; m < 175; m += 5) { assert.ok(day(m + 5, 0) > day(m, 0)); assert.ok(day(0, m + 5) > day(0, m)); }
+  assert.equal(day(0, 10), 130); assert.equal(day(0, 20), 170); assert.equal(day(0, 40), 270);
+  assert.ok(day(30, 30) > day(30, 0) + 100);
+});
+test('bump ups: more weight than the previous session, at 5 or more reps', () => {
+  const run = (...sessions) => { const c = compute(world({ workouts: sessions.map((i, k) => wo('w' + k, at(2 + k), [i])) }), at(20)); return [c.totals.bumpDays, c.perWorkout['w' + (sessions.length - 1)].bumps.length]; };
+  assert.deepEqual(run(press(80, 12), press(85, 10)), [1, 1]); assert.deepEqual(run(press(80, 12), press(80, 15)), [0, 0]); assert.deepEqual(run(press(80, 12), press(120, 2)), [0, 0]);
+  const help = w => ({ ex: 'pull-up-assisted', sets: [{ w, r: 8 }] }); assert.deepEqual(run(help(60), help(50)), [1, 1]); assert.deepEqual(run(help(50), help(60)), [0, 0]);
+  const c = compute(world({ workouts: [wo('a', at(2), [press(80, 12)]), wo('b', at(4), [press(90, 12, 2), press(95, 8, 1)])] }), at(20)); assert.equal(c.perWorkout.b.bumps.length, 1); assert.equal(c.perWorkout.b.bumps[0].to, 95);
+});
+test('finishing a routine counts; quitting early does not', () => {
+  const c = n => compute(world({ workouts: [{ ...wo('a', at(2), [press(80, 12, n)]), plan: 9 }] }), at(3)).totals.finishes; assert.equal(c(9), 1); assert.equal(c(8), 0);
+});
+test('gear that became free is refunded, and all art exists and works offline', async () => {
+  const fs = await import('node:fs'), c = compute(world({ workouts: [wo('a', at(2), [press(80, 12)])], purchases: [{ id: 'shirt_red', cost: 150 }] }), at(3)); assert.equal(c.wallet, c.xp);
+  const sw = fs.readFileSync('sw.js', 'utf8').match(/ART = '([^']+)'/)[1].split(' '), files = fs.readdirSync('assets').map(f => f.replace('.png', '')).filter(f => f !== 'icon-512');
+  assert.deepEqual([...sw].sort(), files.sort());
+  const { BADGES } = await import('../js/data.js'); for (const b of BADGES) { assert.ok(sw.includes('badge_' + b.id), b.id); assert.ok(b.stat in c.totals, b.stat); }
+  for (const s of SHOP) if (!s.colors && !['model', 'aura', 'emote'].includes(s.slot)) assert.ok(sw.includes(s.id), s.id);
 });
 test('last time looks back from the workout being edited, and the top set is the new best', () => {
   const s = world({ workouts: [wo('a', at(2), [press(100, 12)]), wo('b', at(4), [press(110, 12), press(120, 12)]), wo('c', at(6), [press(130, 12)])] });
