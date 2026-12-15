@@ -13,18 +13,29 @@ const BODY = {
   skeleton: [[42, 62, 21, 30, 26, 16, 23, 29, 38, 50], [54, 93, 28, 27, 32, 15, 30, 29, 49, 66], [74, 102, 40, 28, 43, 15, 42, 31, 67, 78]],
   ninja: [[47, 67, 24, 30, 28, 18, 25, 32, 42, 55], [61, 101, 32, 27, 37, 17, 35, 31, 56, 73], [84, 111, 44, 29, 49, 18, 48, 34, 75, 86]],
 };
+// Per stage: [skull left, skull right, skull top, brow y]. Hats and glasses are sized to this, not to a guess.
+const HEAD = {
+  gorilla: [[9, 32, 1, 11], [18, 37, 1, 10], [26, 48, 1, 12]], wolf: [[7, 33, 4, 12], [15, 38, 6, 13], [27, 50, 6, 13]], shark: [[9, 37, 4, 12], [18, 43, 1, 7], [27, 57, 2, 7]],
+  robot: [[11, 42, 0, 10], [19, 44, 0, 10], [35, 62, 0, 11]], skeleton: [[6, 36, 0, 11], [14, 40, 0, 10], [26, 51, 0, 10]], ninja: [[9, 38, 0, 14], [18, 44, 0, 13], [29, 57, 0, 14]],
+};
+// rim = the two columns of the item that touch the sides of the skull (or, for glasses, the edges of the frame)
+// at = the row of the item that lands on the brow, eyes or top of the skull (to), g = spare width, arm = colour of the glasses' side arm
+const WEAR = {
+  hat_sweatband: { rim: [1, 44], at: 13, sy: .85 }, hat_cap: { rim: [1, 40], at: 28 }, hat_beanie: { rim: [2, 42], at: 30 }, hat_viking: { rim: [9, 50], at: 41 }, hat_crown: { rim: [4, 41], at: 26 }, hat_ice: { rim: [5, 50], at: 39 },
+  hat_ninja: { rim: [1, 40], at: 25, to: 'eye', g: 1 }, hat_wizard: { rim: [16, 49], at: 36 }, hat_snapback: { rim: [5, 48], at: 29 }, hat_samurai: { rim: [10, 47], at: 37 }, hat_pirate: { rim: [13, 51], at: 23 },
+  hat_mohawk: { rim: [13, 46], at: 28, to: 'top', y: 1 }, hat_knight: { rim: [1, 37], at: 39, to: 'eye', g: 1 }, hat_tophat: { rim: [11, 46], at: 45 }, hat_headset: { rim: [7, 48], at: 37, to: 'eye', split: 2 }, hat_halo: { rim: [4, 47], at: 26, to: 'top', y: -3 },
+  eyes_shades: { rim: [0, 56], at: 8, arm: '#23262e' }, eyes_goggles: { rim: [0, 58], at: 14, arm: '#23262e', t: 4 }, eyes_visor: { rim: [0, 45], at: 8, arm: '#2b2f38', t: 5 }, eyes_3d: { rim: [0, 56], at: 8, arm: '#c9d2dc' }, eyes_star: { rim: [0, 58], at: 14, arm: '#d99a1c' },
+  eyes_pixel: { rim: [0, 56], at: 6, arm: '#000' }, eyes_steampunk: { rim: [0, 48], at: 11, arm: '#2b2320', t: 4 }, eyes_flame: { rim: [0, 55], at: 22, arm: '#23262e' }, eyes_patch: { rim: [0, 52], at: 14, full: true },
+};
 // k = width as a multiple of head width, h = width as a multiple of body height, b = multiple of body width
 // (ax, ay) = the point on the item that lands on its anchor, y = nudge in head widths, sy = squash
 const FIT = {
-  hat_sweatband: { k: 1.12, ay: 1, y: -.13, sy: .62 }, hat_cap: { k: 1.4, ax: .55, ay: 1, y: -.09 }, hat_beanie: { k: 1.3, ay: 1, y: -.09 }, hat_viking: { k: 1.65, ay: 1, y: -.09 },
-  hat_crown: { k: 1.15, ay: 1, y: -.26 }, hat_ninja: { k: 1.6, ax: .37, ay: .52 }, hat_astro: { k: 2, ay: .52, y: .04 }, hat_wizard: { k: 2, ay: .95, y: -.13 }, hat_laurel: { k: 2.3, ay: .55, y: .09, behind: true },
-  hat_headset: { k: 1.5, ay: .78, y: .1 }, hat_snapback: { k: 1.3, ay: 1, y: -.12 }, hat_samurai: { k: 1.75, ay: .72, y: -.12 }, hat_pirate: { k: 1.9, ay: .95, y: -.14 }, hat_mohawk: { k: 1.3, ax: .48, ay: .8, y: 0 },
-  hat_knight: { k: 1.3, ay: .62, y: 0 }, hat_halo: { k: 1.25, ay: 1, y: -.75 }, hat_tophat: { k: 1.6, ay: .96, y: -.16 }, hat_ice: { k: 1.35, ay: 1, y: -.24 },
-  eyes_shades: { k: 1, ay: .62 }, eyes_goggles: { k: 1.05, ay: .5 }, eyes_visor: { k: 1.05, ay: .62 }, eyes_3d: { k: 1, ay: .7 }, eyes_star: { k: 1.05, ay: .62 }, eyes_patch: { k: 1.05, ax: .52, ay: .68 },
-  eyes_pixel: { k: 1.05, ay: .45 }, eyes_steampunk: { k: 1.1, ay: .66 }, eyes_flame: { k: 1.05, ay: .72 },
-  neck_chain: { k: .95, ay: .02 }, neck_medal: { k: .72, ay: .02 }, neck_whistle: { k: .68, ay: .02 }, neck_bandana: { k: 1.05, ay: .32 }, neck_diamond: { k: .8, ay: .02 }, neck_phones: { k: 1.1, ay: .75 },
-  hand_dumbbell: { h: .42, ay: .5, fist: true }, hand_shaker: { h: .2, ay: .55 }, hand_trophy: { h: .34, ay: .6 }, hand_ball: { h: .27, ay: .5 }, hand_kettlebell: { h: .24, ay: .15, fist: true }, hand_glove: { h: .24, ay: .5 },
-  hand_guitar: { h: .27, ay: .55 }, hand_laser: { h: .11, ay: .9, fist: true }, hand_hammer: { h: .4, ay: .78, fist: true }, hand_staff: { h: .2, ay: .6, fist: true }, hand_bolt: { h: .25, ay: .5 },
+  hat_astro: { k: 2, ay: .52, y: .04 }, hat_laurel: { k: 2.3, ay: .55, y: .09, behind: true },
+  // the top of each of these goes behind the jaw, which is drawn again on top
+  neck_chain: { k: .98, ay: .2 }, neck_medal: { k: .8, ay: .16 }, neck_whistle: { k: .72, ay: .16 }, neck_bandana: { k: 1.15, ay: .42 }, neck_diamond: { k: .86, ay: .16 }, neck_phones: { k: 1.14, ay: .64, skip: 23 },
+  // held behind the fist, leaning away from the body. turn is in turns, about the grip
+  hand_dumbbell: { h: .42, ax: .44, ay: .47 }, hand_shaker: { h: .2, ay: .42, turn: .03 }, hand_trophy: { h: .36, ay: .72, turn: .1 }, hand_ball: { h: .3, ax: .3, ay: .55 }, hand_kettlebell: { h: .26, ay: .08 }, hand_glove: { h: .2, ax: .55, ay: .4, turn: .5, front: true },
+  hand_guitar: { h: .3, ax: .47, ay: .32, turn: -.07 }, hand_laser: { h: .115, ay: .9, turn: .08 }, hand_hammer: { h: .4, ay: .72, turn: .1 }, hand_staff: { h: .22, ay: .6, turn: .06 }, hand_bolt: { h: .27, ax: .4, ay: .68, turn: .07 },
   back_cape: { b: 1.3, ay: .02, fit: true }, back_angel: { b: 2, ay: .4 }, back_dragon: { b: 2, ay: .4 }, back_jetpack: { b: 1.55, ay: .42 }, back_energy: { b: 2.1, ay: .5 }, back_shell: { b: 1.35, ay: .3 },
   back_swords: { b: 1.5, ay: .4 }, back_phoenix: { b: 2.1, ay: .42 }, back_boombox: { b: 1.5, ay: .42 },
 };
@@ -93,14 +104,33 @@ export async function drawBuddy(canvas, { level, equipped = {}, preview, shift =
   const [bg, me, back, hat, eyes, neck, hand, pet] = await Promise.all([load(e.bg || 'bg_gym'), body(model, stage, e.skin, e.shirt), load(e.back), load(e.hat), load(e.eyes), load(e.neck), load(e.hand), portrait ? null : load(e.pet)]);
   if (canvas.run !== run) return;
   canvas.width = W * Q; canvas.height = height * Q;
-  const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, zoom = portrait ? 30 / (head * s) : 1;
-  const x0 = portrait ? W / 2 / zoom - cx * s : Math.round(W / 2 - cx * s + (pet ? 14 : 0)) + shift, y0 = portrait ? 34 / zoom - ey * s : height - 9 - TALL[stage], floor = y0 + TALL[stage];
+  const g = canvas.getContext('2d'), still = matchMedia('(prefers-reduced-motion: reduce)').matches, zoom = portrait ? 26 / (head * s) : 1;
+  const x0 = portrait ? W / 2 / zoom - cx * s : Math.round(W / 2 - cx * s + (pet ? 14 : 0)) + shift, y0 = portrait ? 36 / zoom - ey * s : height - 9 - TALL[stage], floor = y0 + TALL[stage];
   const px = v => x0 + v * s, py = v => y0 + v * s;
   const place = (im, id, ax, ay) => {
     const f = FIT[id]; if (!im || !f) return;
-    let iw = f.h ? TALL[stage] * f.h : f.b ? Math.min(w * s, TALL[stage] * .72) * f.b : head * s * f.k, tall = iw * im.height / im.width * (f.sy || 1), room = (h - ny) * s * .92, shrink = f.fit && tall > room ? room / tall : 1, ih = tall * shrink; if (id !== 'back_cape') iw *= shrink; // a cape hangs shorter but stays wide
-   
-    g.drawImage(im, (ax - iw * (f.ax ?? .5)) * Q, (ay + (f.y || 0) * head * s - ih * f.ay) * Q, iw * Q, ih * Q);
+    let iw = f.h ? TALL[stage] * f.h : f.b ? Math.min(w * s, TALL[stage] * .72) * f.b : head * s * f.k * (id.startsWith('neck') && !f.skip && !stage ? .82 : 1), tall = iw * im.height / im.width * (f.sy || 1), room = (h - ny) * s * .92, shrink = f.fit && tall > room ? room / tall : 1, ih = tall * shrink; if (id !== 'back_cape') iw *= shrink; // a cape hangs shorter but stays wide
+    g.save(); g.translate(ax * Q, (ay + (f.y || 0) * head * s) * Q); if (f.turn) g.rotate(f.turn * Math.PI * 2);
+    const off = f.skip || 0, left = 1 - off / im.height; // skip: rows at the top that would be hidden behind the neck
+    g.drawImage(im, 0, off, im.width, im.height - off, -iw * (f.ax ?? .5) * Q, (off / im.height - f.ay) * ih * Q, iw * Q, ih * left * Q); g.restore();
+  };
+  const [L, R, top, brow] = HEAD[model][stage], glasses = R + 1 - ex;
+  // layer: 'back' draws what the skull will cover, 'front' what goes over it
+  const wear = (im, id, layer) => {
+    const f = WEAR[id]; if (!im) return;
+    if (!f) { if (!!FIT[id]?.behind === (layer === 'back')) place(im, id, px(cx), py(ey)); return; }
+    if (layer === 'back' && !f.split) return;
+    const eyewear = id.startsWith('eyes'), g0 = f.g || 0, from = eyewear && !f.full ? ex - glasses * 1.3 : L - g0, to = eyewear && !f.full ? ex + glasses + 1 : R + 1 + g0, u = (to - from) * s / (f.rim[1] - f.rim[0]);
+    const y = py((f.to === 'top' ? top : f.to === 'eye' || eyewear ? ey : brow) + (f.y || 0)), v = f.split ? (ey - top + 2) * s / (f.at - f.split) : u * (f.sy || 1);
+    if (f.arm) { const t = f.t || 2.5, x = L + 2; g.fillStyle = '#05070a'; g.fillRect(px(x) * Q, y * Q - (t / 2 + .6) * s * Q, Math.max(0, from - x + 1) * s * Q, (t + 1.2) * s * Q); g.fillStyle = f.arm; g.fillRect(px(x) * Q, y * Q - t / 2 * s * Q, Math.max(0, from - x + 1) * s * Q, t * s * Q); }
+    const cut = f.split && layer === 'front' ? im.width / 2 : im.width; // headphones: near cup over the ear, far cup behind the head
+    g.drawImage(im, 0, 0, cut, im.height, (px(from) - f.rim[0] * u) * Q, (y - f.at * v) * Q, cut * u * Q, im.height * v * Q);
+  };
+  // The head on its own, with a rounded jaw, so anything round the neck can pass behind it
+  const jaw = () => {
+    g.save(); g.beginPath(); g.moveTo(px(L - 3) * Q, py(-1) * Q); g.lineTo(px(L - 3) * Q, py(ey) * Q);
+    for (let i = 0; i <= 16; i++) { const a = i / 16 * 2 - 1, mid = (L + R + 1) / 2 + (nx - (L + R + 1) / 2) * .5; g.lineTo(px(mid + a * (R - L + 1) / 2) * Q, py(ey + (ny - ey) * Math.sqrt(1 - Math.abs(a) ** 3)) * Q); }
+    g.lineTo(px(R + 4) * Q, py(ey) * Q); g.lineTo(px(R + 4) * Q, py(-1) * Q); g.clip(); g.drawImage(me, x0 * Q, y0 * Q, w * s * Q, h * s * Q); g.restore();
   };
   const A = AURA[e.aura], mid = px(nx);
   const aura = (ms, front) => {
@@ -137,11 +167,12 @@ export async function drawBuddy(canvas, { level, equipped = {}, preview, shift =
     if (m.r) { g.translate(0, -half); g.rotate(m.r * Math.PI * 2); g.translate(0, half); }
     g.transform(m.sx ?? 1, 0, -(m.k || 0), (m.sy ?? 1) * breathe, 0, 0); g.translate(-ox, -oy); g.globalAlpha = m.a ?? 1;
     place(back, e.back, px(nx), py(ny));
-    if (hat && FIT[e.hat]?.behind) place(hat, e.hat, px(cx), py(ey));
+    wear(hat, e.hat, 'back');
+    const held = FIT[e.hand]; if (hand && !held?.front) place(hand, e.hand, px(hx), py(hy));
     g.drawImage(me, x0 * Q, y0 * Q, w * s * Q, h * s * Q);
-    place(neck, e.neck, px(nx), py(ny)); place(eyes, e.eyes, px(ex) - 1, py(ey));
-    if (hat && !FIT[e.hat]?.behind) place(hat, e.hat, px(cx), py(ey));
-    if (hand) { place(hand, e.hand, px(hx), py(hy)); if (FIT[e.hand]?.fist) { const f = 5 / s; g.drawImage(me, hx - f, hy - f, f * 2, f * 1.6, (px(hx) - 5) * Q, (py(hy) - 5) * Q, 10 * Q, 8 * Q); } }
+    if (neck) { place(neck, e.neck, px(nx), py(ny)); jaw(); }
+    wear(eyes, e.eyes, 'front'); wear(hat, e.hat, 'front');
+    if (hand && held?.front) place(hand, e.hand, px(hx), py(hy));
     g.restore();
     aura(ms, true);
   };
