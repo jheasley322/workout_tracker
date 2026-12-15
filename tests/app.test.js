@@ -118,6 +118,12 @@ test('catalog is sound', () => {
   for (const r of STARTER_ROUTINES) for (const i of r.items) assert.ok(ids.has(i.ex), i.ex);
   assert.equal(new Set(SHOP.map(s => s.id)).size, SHOP.length);
 });
+test('phones with the old samples get Day A, B and C, and keep anything edited', () => {
+  const old = (id, updatedAt) => ({ id, name: id, updatedAt, items: [] });
+  const raw = { ...blank(), routines: { 'r-start-a': old('r-start-a', 1), 'r-start-b': old('r-start-b', 99), mine: old('mine', 5) } };
+  assert.deepEqual(Object.keys(normalize(raw).routines).sort(), ['h-r-day-a', 'h-r-day-b', 'h-r-day-c', 'mine', 'r-start-b']);
+  raw.routines['h-r-day-a'] = { id: 'h-r-day-a', deleted: true, updatedAt: 7 }; assert.ok(normalize(raw).routines['h-r-day-a'].deleted);
+});
 test('reconnecting after the welcome screen keeps the saved name and buddy', async () => {
   gh.file = null; wipe(); store.patch('buddy', { name: 'Kong', equipped: { hat: 'hat_crown' } }); store.put('workouts', wo('a', at(2), [press(90, 12)])); await store.connect('me/data', 'key');
   wipe(); store.patch('profile', { name: 'New' }); store.patch('buddy', { name: 'Oops' }); await store.connect('me/data', 'key');

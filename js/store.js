@@ -1,5 +1,5 @@
 // Phone storage first (instant, offline), then a private GitHub repo as the safety copy.
-import { STARTER_ROUTINES } from './data.js';
+import { STARTER_ROUTINES, OLD_SAMPLES } from './data.js';
 
 const KEY = 'wt.data', ACTIVE = 'wt.active', GH = 'wt.gh', SYNC = 'wt.sync', RUN = 'wt.run';
 export const COLLECTIONS = ['routines', 'exercises', 'workouts', 'cardio', 'weights', 'goals', 'purchases'];
@@ -26,6 +26,7 @@ export function normalize(raw) {
     }
     s[c] = { ...base[c], ...raw[c] };
   }
+  for (const id of OLD_SAMPLES) if (s.routines[id]?.updatedAt === 1) delete s.routines[id];
   return s;
 }
 const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;

@@ -6,10 +6,10 @@ const E = (group, kind, names) => names.map(name => ({ id: slug(name), name, gro
 export function slug(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 
 export const EXERCISES = [
-  ...E('Chest', 'w', ['Chest Press (Machine)', 'Incline Chest Press (Machine)', 'Chest Fly (Machine)', 'Cable Fly Crossovers', 'Bench Press (Barbell)', 'Bench Press (Smith Machine)']),
+  ...E('Chest', 'w', ['Chest Press (Machine)', 'Incline Chest Press (Machine)', 'Chest Fly (Machine)', 'Butterfly (Pec Deck)', 'Cable Fly Crossovers', 'Bench Press (Barbell)', 'Bench Press (Smith Machine)']),
   ...E('Chest', 'pair', ['Bench Press (Dumbbell)', 'Incline Bench Press (Dumbbell)']),
   ...E('Chest', 'bw', ['Push Up', 'Chest Dip']),
-  ...E('Back', 'w', ['Lat Pulldown (Cable)', 'Lat Pulldown (Machine)', 'Seated Cable Row', 'Seated Row (Machine)', 'Straight Arm Lat Pulldown (Cable)', 'Face Pull', 'Dumbbell Row']),
+  ...E('Back', 'w', ['Lat Pulldown (Cable)', 'Lat Pulldown (Machine)', 'Seated Cable Row', 'Seated Row (Machine)', 'Straight Arm Lat Pulldown (Cable)', 'Back Extension (Machine)', 'Face Pull', 'Dumbbell Row']),
   ...E('Back', 'bw', ['Pull Up', 'Chin Up', 'Back Extension (Hyperextension)']),
   ...E('Back', 'assist', ['Pull Up (Assisted)']),
   ...E('Shoulders', 'w', ['Shoulder Press (Machine)', 'Lateral Raise (Machine)', 'Rear Delt Reverse Fly (Machine)', 'Lateral Raise (Cable)']),
@@ -41,10 +41,13 @@ export const CARDIO = [
 export const TRAVEL = { foot: 'Walked / run', row: 'Rowed', ride: 'Ridden', glide: 'Elliptical', stairs: 'Climbed' };
 
 const R = (id, name, list) => ({ id, name, updatedAt: 1, items: list.map(([ex, sets, reps]) => ({ ex: slug(ex), sets, reps, w: '' })) });
+// The ids match what a Hevy import would create, so importing later can't make doubles
 export const STARTER_ROUTINES = [
-  R('r-start-a', 'Full Body A', [['Leg Press (Machine)', 3, 12], ['Chest Press (Machine)', 3, 12], ['Seated Row (Machine)', 3, 12], ['Shoulder Press (Machine)', 2, 12], ['Plank', 2, 30]]),
-  R('r-start-b', 'Full Body B', [['Leg Extension (Machine)', 3, 12], ['Seated Leg Curl (Machine)', 3, 12], ['Lat Pulldown (Cable)', 3, 12], ['Chest Fly (Machine)', 2, 12], ['Bicep Curl (Dumbbell)', 2, 12], ['Triceps Pushdown', 2, 12]]),
+  R('h-r-day-a', 'Day A', [['Lat Pulldown (Machine)', 3, 12], ['Seated Row (Machine)', 3, 12], ['Rear Delt Reverse Fly (Machine)', 3, 12], ['Bicep Curl (Machine)', 3, 12], ['Back Extension (Machine)', 3, 12]]),
+  R('h-r-day-b', 'Day B', [['Chest Press (Machine)', 3, 12], ['Butterfly (Pec Deck)', 3, 12], ['Triceps Pushdown', 3, 12], ['Torso Rotation', 4, 12], ['Crunch (Machine)', 3, 12]]),
+  R('h-r-day-c', 'Day C', [['Seated Leg Curl (Machine)', 3, 12], ['Leg Extension (Machine)', 3, 12], ['Hip Abduction (Machine)', 3, 12], ['Hip Adduction (Machine)', 3, 12]]),
 ];
+export const OLD_SAMPLES = ['r-start-a', 'r-start-b']; // removed from phones that never edited them
 
 const S = (slot, id, name, cost = 0, level = 1, extra = {}) => ({ slot, id, name, cost, level, ...extra });
 const C = (...colors) => ({ colors }), P = (pattern, ...colors) => ({ pattern, colors });
